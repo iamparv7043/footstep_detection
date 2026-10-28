@@ -65,6 +65,7 @@ sudo apt install libportaudio2 libsndfile1
 python3 -m venv venv && source venv/bin/activate
 pip install -r requirements-pi.txt
 ```
+(`pyserial` is listed for the planned XIAO serial input, which is not implemented yet.)
 
 ## Train, tune, evaluate, export
 
@@ -151,6 +152,34 @@ noise floor, footstep level and peak, DC offset and clipping, then suggests
 `--gain` and `--min_rms_dbfs`. Both features are scale-invariant, so `--gain`
 only shifts the measured levels, the energy floor and clipping; it does not
 change what the model sees.
+
+## Results (test split, same split as the original model)
+
+| | original (`checkpoints/best_model.pt`) | v3 (`checkpoints/v3/final`) |
+|---|---|---|
+| recipe | — | original + `--dc_removal` |
+| accuracy (argmax) | 0.912 | 0.931 |
+| precision | 0.883 | 0.908 |
+| recall | 0.994 | 0.992 |
+| F1 | 0.935 | 0.949 |
+| confusion matrix [[TN, FP], [FN, TP]] | [[662, 202], [10, 1530]] | [[710, 154], [12, 1528]] |
+| tuned thresholds (val, recall >= 0.97) | p >= 0.48, ratio >= 0.01 | p >= 0.27, ratio >= 0.06 |
+| test at tuned thresholds: P / R / F1 | 0.886 / 0.987 / 0.934 | 0.886 / 0.968 / 0.925 |
+
+False alarms per ESC-50 class on test (argmax), original -> v3:
+snoring 116 -> 64, door_wood_knock 40 -> 38, coughing 18 -> 22,
+clapping 10 -> 12, sneezing 8 -> 10, laughing 6 -> 6, breathing 4 -> 2,
+crying_baby 0 -> 0 (total 202 -> 154).
+
+Validation comparison of the tried changes (2 seeds each, `results/experiments_val.md`):
+only DC removal helped; label smoothing, cosine LR, 2+2 SpecAugment masks,
+mixup, ESC-50 background mixing and oversampling of the worst classes did
+not and are off by default. Ablation without the aux input (`--no_aux`):
+test F1 0.927 / 0.950 (two seeds) vs. 0.949 / 0.945 with it.
+
+Note: ESC-50 takes (A/B/...) of the same source recording are split as
+separate files; 19 of 268 sources appear in more than one split. This is
+kept so the numbers stay comparable with the original model.
 
 ## Design notes
 
