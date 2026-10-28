@@ -1,0 +1,23 @@
+﻿Using device: cuda
+
+=== TEST SET RESULTS [argmax: p>=0.50, low_freq_ratio>=0.00] ===
+Accuracy:  0.9118
+Precision: 0.8834
+Recall:    0.9935
+F1-score:  0.9352
+Confusion matrix (rows=true, cols=pred) [no_footstep, footstep]:
+  true_no_footstep    662    202
+  true_footstep        10   1530
+False alarms per class:
+  class                    FA / windows  rate
+  28:snoring              116 /     144  0.806
+  30:door_wood_knock       40 /     162  0.247
+  24:coughing              18 /     108  0.167
+  22:clapping              10 /     162  0.062
+  21:sneezing               8 /      72  0.111
+  26:laughing               6 /      90  0.067
+  23:breathing              4 /      36  0.111
+  20:crying_baby            0 /      90  0.000
+
+Model inference time: 3.281 ms/window (batch 1, device=cuda)
+Wrote results/baseline_test.json

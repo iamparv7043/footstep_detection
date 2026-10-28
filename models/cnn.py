@@ -14,6 +14,8 @@ Input:  log-mel spectrogram (batch, 1, n_mels, n_frames), e.g. (B,1,64,51)
 Output: (batch, 2) raw logits -- [no_footstep, footstep]
 """
 
+from typing import Optional, Sequence, Tuple
+
 import torch
 import torch.nn as nn
 
@@ -31,7 +33,7 @@ def conv_block(in_ch: int, out_ch: int, dropout: float) -> nn.Sequential:
 class FootstepCNN(nn.Module):
     def __init__(self, n_mels: int = 64, dropout: float = 0.4,
                  use_aux_features: bool = True,
-                 channels=(32, 64, 128, 256)):
+                 channels: Sequence[int] = (32, 64, 128, 256)):
         super().__init__()
         self.use_aux_features = use_aux_features
         self.dropout_rate = dropout
@@ -56,7 +58,7 @@ class FootstepCNN(nn.Module):
             nn.Linear(64, 2),
         )
 
-    def forward(self, x: torch.Tensor, aux: torch.Tensor = None) -> torch.Tensor:
+    def forward(self, x: torch.Tensor, aux: Optional[torch.Tensor] = None) -> torch.Tensor:
         x = self.conv_block(x)
         x = self.gap(x).flatten(1)
         if self.use_aux_features:
@@ -77,6 +79,17 @@ class FootstepCNN(nn.Module):
             if n > 0:
                 breakdown[cls] = breakdown.get(cls, 0) + n
         return breakdown
+
+
+def load_checkpoint(path: str, device: torch.device) -> Tuple[FootstepCNN, dict]:
+    """Rebuild the model stored in a train.py checkpoint, in eval mode."""
+    ckpt = torch.load(path, map_location=device)
+    arch = ckpt["model_arch"]
+    model = FootstepCNN(n_mels=arch["n_mels"], dropout=arch.get("dropout", 0.4),
+                        use_aux_features=arch.get("use_aux_features", False)).to(device)
+    model.load_state_dict(ckpt["model_state_dict"])
+    model.eval()
+    return model, ckpt
 
 
 if __name__ == "__main__":
