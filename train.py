@@ -1,4 +1,4 @@
-﻿"""
+"""
 train.py
 
 Trains FootstepCNN from scratch and writes a full diagnostic report into
