@@ -13,43 +13,53 @@ fixed at export time), but does NOT carry the preprocessing parameters
 those still need to travel with your deployment code separately. This
 script also writes a small deployment_config.json alongside the .onnx
 file with exactly those parameters, so nothing has to be hardcoded or
-guessed on the target device.
+guessed on the target device. It also carries `dc_removal` and the tuned
+decision thresholds (`decision`, from tune_thresholds.py) that the live
+detectors use as defaults. The ONNX interface is unchanged: inputs
+log_mel_spectrogram [B,1,64,51] and low_freq_ratio [B,1], output logits [B,2].
 
 Usage:
-    python export_onnx.py --checkpoint checkpoints/best_model.pt --output checkpoints/model.onnx
+    python export_onnx.py --checkpoint checkpoints/v3/final/best_model.pt
+    (writes checkpoints/v3/final/model.onnx and model_config.json)
 """
 
 import argparse
 import json
+import os
 
 import torch
 import numpy as np
 
-from models.cnn import FootstepCNN
+from models.cnn import load_checkpoint
+
+PROTECTED = {os.path.normcase(os.path.abspath(p)) for p in
+             ("checkpoints/model.onnx", "checkpoints/model_config.json")}
 
 
-def parse_args():
+def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser()
-    p.add_argument("--checkpoint", type=str, default="checkpoints/best_model.pt")
-    p.add_argument("--output", type=str, default="checkpoints/model.onnx")
+    p.add_argument("--checkpoint", type=str, default="checkpoints/v3/final/best_model.pt")
+    p.add_argument("--output", type=str, default=None,
+                   help="default: model.onnx next to the checkpoint")
     p.add_argument("--opset", type=int, default=13,
                     help="ONNX opset version -- 13 is broadly compatible with "
                          "ONNX Runtime versions available on most edge boards")
     return p.parse_args()
 
 
-def main():
+def main() -> None:
     args = parse_args()
+    if args.output is None:
+        args.output = os.path.join(os.path.dirname(args.checkpoint), "model.onnx")
+    config_path = args.output.rsplit(".", 1)[0] + "_config.json"
+    for path in (args.output, config_path):
+        if os.path.normcase(os.path.abspath(path)) in PROTECTED:
+            raise SystemExit(f"Refusing to overwrite the deployed {path}; choose another --output.")
     device = torch.device("cpu")  # export from CPU for maximum portability
 
-    ckpt = torch.load(args.checkpoint, map_location=device)
-    use_aux = ckpt["model_arch"].get("use_aux_features", False)
-    dropout = ckpt["model_arch"].get("dropout", 0.4)
+    model, ckpt = load_checkpoint(args.checkpoint, device)
+    use_aux = model.use_aux_features
     n_mels = ckpt["model_arch"]["n_mels"]
-
-    model = FootstepCNN(n_mels=n_mels, dropout=dropout, use_aux_features=use_aux)
-    model.load_state_dict(ckpt["model_state_dict"])
-    model.eval()
 
     # Compute expected number of time frames from the checkpoint's own
     # mel params, so the dummy input shape matches real inference exactly.
@@ -94,13 +104,18 @@ def main():
         "mel_params": mel_params,
         "n_frames_expected": n_frames,
         "use_aux_features": use_aux,
+        "dc_removal": ckpt.get("dc_removal", False),
         "class_names": ckpt["class_names"],
         "input_names": input_names,
         "output_names": output_names,
         "note": "logits are raw scores for [no_footstep, footstep]; "
                 "apply softmax on-device to get probabilities.",
     }
-    config_path = args.output.rsplit(".", 1)[0] + "_config.json"
+    if ckpt.get("decision"):
+        config["decision"] = ckpt["decision"]
+    else:
+        print("NOTE: checkpoint has no tuned thresholds; run tune_thresholds.py first so the "
+              "live detectors get sensible defaults.")
     with open(config_path, "w") as f:
         json.dump(config, f, indent=2)
     print(f"Wrote deployment config to {config_path}")

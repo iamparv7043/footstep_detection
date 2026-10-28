@@ -1,0 +1,10 @@
+# Raspberry Pi / Vaaman runtime: ONNX Runtime only, no torch.
+#   sudo apt install libportaudio2 libsndfile1
+#   pip install -r requirements-pi.txt
+onnxruntime>=1.16.0
+numpy>=1.24.0
+librosa>=0.10.0        # STFT / mel filterbank (pulls in soxr and scipy)
+soxr>=0.3.0            # streaming resampler for live input
+sounddevice>=0.4.6
+soundfile>=0.12.1      # --input_wav and calibrate_mic.py --save_wav
+pyserial>=3.5          # serial input from the XIAO board
