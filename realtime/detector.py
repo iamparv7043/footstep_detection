@@ -10,8 +10,6 @@ footstep probability`, so both scripts run exactly the same pipeline.
 """
 
 import argparse
-import json
-import os
 import sys
 import time
 from collections import deque
@@ -252,13 +250,6 @@ def open_source(args: argparse.Namespace, sr: int):
         return WavFileSource(args.input_wav, sr, args.input_block_sec, args.gain, args.realtime)
     return MicrophoneSource(sr, args.device_index, args.device_name, args.host_api,
                             args.input_block_sec, args.gain, args.latency)
-
-
-def load_json(path: str) -> dict:
-    if path and os.path.exists(path):
-        with open(path) as f:
-            return json.load(f)
-    return {}
 
 
 def run_detector(args: argparse.Namespace, predict: Predictor, cfg: dict) -> None:

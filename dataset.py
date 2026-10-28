@@ -136,13 +136,6 @@ def split_by_source_file(segments: List[Segment], seed: int = 42,
     return train_segs, val_segs, test_segs
 
 
-def class_counts(segments: Sequence[Segment]) -> dict:
-    counts = {0: 0, 1: 0}
-    for s in segments:
-        counts[s.label] += 1
-    return counts
-
-
 # ---------------------------------------------------------------------------
 # Feature cache
 # ---------------------------------------------------------------------------
