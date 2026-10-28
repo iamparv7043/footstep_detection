@@ -1,158 +1,170 @@
 # Real-Time Footstep Detection (Edge-Deployable)
 
 A CNN-based binary audio classifier that detects human footsteps from
-live microphone audio in real time, built with edge deployment in mind
-(Raspberry Pi, Jetson, or other ONNX Runtime-compatible boards).
-
-This is a heavier, more accurate successor to an earlier lightweight
-prototype -- deeper CNN, an auxiliary low-frequency energy feature to
-reject speech/claps/broadband false positives, robust external
-microphone support, full training diagnostics, and ONNX export for
-deployment off of PyTorch entirely.
+live microphone audio in real time, built for edge deployment
+(Raspberry Pi / Vicharak Vaaman with ONNX Runtime only).
 
 ## Features
 
-- **Log-Mel spectrogram + CNN** classification pipeline (footstep vs. no_footstep)
-- **4-block CNN (~430K params)** with BatchNorm, Dropout2d, Global Average Pooling
-- **Low-frequency energy ratio** auxiliary feature -- footsteps are low-freq
-  thumps; speech, claps, and most confusable sounds are broadband/high-freq.
-  Used both as a model input and as an explicit safety gate at inference time
-- **File-level train/val/test split** to prevent data leakage between
-  overlapping audio segments from the same recording
-- **Class-weighted loss + SpecAugment** for imbalance and regularization
-- **Robust microphone handling** -- probes real (sample rate, channel count,
-  dtype) combinations against the device instead of guessing once, so
-  external USB mics/interfaces work, not just a laptop's built-in mic
-- **Temporal smoothing** (majority vote over recent predictions) to prevent
-  flickering between FOOTSTEP DETECTED / NO FOOTSTEP
-- **Full training report** -- loss/accuracy curves, parameter breakdown,
-  GPU info, inference timing, all saved automatically after training
-- **ONNX export** with an accompanying deployment config (sample rate, mel
-  params, expected input shape) so a target device never has to guess
-  preprocessing details
+- **Log-Mel spectrogram + CNN** (footstep vs. no_footstep) on 1 s windows,
+  4-block CNN (~430K params) with BatchNorm, Dropout2d, Global Average Pooling
+- **Low-frequency energy ratio** as an auxiliary input and as a tunable
+  gate at inference time
+- **File-level train/val/test split** (no window of a recording in two splits)
+- **Fast, reproducible training**: per-window feature cache with on-the-fly
+  augmentation, mixed precision, fixed seeds
+- **Thresholds tuned on validation** (best F1 with recall >= 0.97), stored in
+  the model config and used as defaults by the live detectors
+- **Per-class false-alarm report** for the ESC-50 negatives
+- **Robust microphone input** shared by laptop and Pi: host-API-aware device
+  selection, real format probing with fallback, downmix of all channels,
+  streaming resampling, energy floor, DC removal, gain, clipping warnings,
+  rate-limited status messages, `--debug`, and a calibration helper
+- **ONNX export** with a deployment config, so the Pi needs no PyTorch
 
 ## Project structure
 
 ```
 footstep_detection/
-├── dataset/
-│   ├── footstep/           # your footstep WAV files go here
-│   └── no_footstep/        # background/speech/claps/etc WAV files go here
+├── dataset/                 footstep/*.wav, no_footstep/*.wav (ESC-50 names)
 ├── preprocessing/
-│   ├── audio.py             # load, mono, resample, normalize, fixed-length windowing
-│   └── features.py          # Log-Mel spectrogram, low-freq ratio, SpecAugment
-├── models/
-│   └── cnn.py                # 4-block CNN architecture
-├── dataset.py                # PyTorch Dataset, anti-leakage split, augmentation
-├── train.py                  # training loop + full diagnostic report
-├── evaluate.py                # test-set metrics + confusion matrix
-├── infer_live.py               # live microphone inference
-├── export_onnx.py              # export trained model to ONNX for edge deployment
-├── checkpoints/                 # trained model, plots, and reports land here
-└── requirements.txt
+│   ├── audio.py             load, mono, resample, DC removal, normalise, windowing
+│   └── features.py          Log-Mel (cached filterbank), low-freq ratio, SpecAugment
+├── models/cnn.py            CNN + load_checkpoint
+├── realtime/                shared live pipeline (laptop + Pi, no torch needed)
+│   ├── audio_input.py       device selection, probing, conditioning, resampling
+│   ├── detector.py          ring buffer, energy floor, decision, smoothing, CLI
+│   └── backends.py          ONNX Runtime and PyTorch predictors
+├── dataset.py               split, feature cache, on-the-fly augmentation
+├── metrics.py               shared metrics / per-class false alarms
+├── train.py                 training + report (writes to checkpoints/v3/<run>)
+├── experiments.py           one-change-at-a-time comparison on validation
+├── tune_thresholds.py       threshold + gate sweep on validation
+├── evaluate.py              test metrics, confusion matrix, per-class FAs
+├── export_onnx.py           ONNX + model_config.json
+├── infer_live.py            live detection on the laptop (.pt checkpoint)
+├── infer_vaaman.py          live detection on the Pi (ONNX Runtime only)
+├── calibrate_mic.py         measure a mic, suggest --gain / --min_rms_dbfs
+├── requirements.txt         laptop
+└── requirements-pi.txt      Pi
 ```
 
 ## Setup
 
-```bash
+Laptop (Windows, PowerShell):
+```powershell
 python -m venv venv
-venv\Scripts\activate        # Windows
-# source venv/bin/activate   # Linux/Mac
-
+.\venv\Scripts\Activate.ps1
+pip install torch --index-url https://download.pytorch.org/whl/cu126
 pip install -r requirements.txt
 ```
 
-Linux only, for microphone support:
+Pi:
 ```bash
-sudo apt install portaudio19-dev
+sudo apt install libportaudio2 libsndfile1
+python3 -m venv venv && source venv/bin/activate
+pip install -r requirements-pi.txt
 ```
 
-## Dataset
+## Train, tune, evaluate, export
 
-Put WAV files (any sample rate, mono or stereo, any length) into:
-```
-dataset/footstep/*.wav
-dataset/no_footstep/*.wav
-```
-`no_footstep` should include not just background noise but confusable
-sounds -- speech, claps, coughing, laughing, etc. -- since these are the
-most common source of false positives in real deployments.
-
-## Train
-
-```bash
-python train.py --dataset_root dataset --epochs 30 --num_workers 6
-```
-Set `--num_workers` to roughly your CPU core count -- audio preprocessing
-is CPU-bound, and parallelizing it across workers keeps the GPU fed
-instead of idling between batches.
-
-Key flags:
-```
---batch_size     (default 32)
---lr             (default 1e-3)
---dropout        (default 0.4)
---patience       (default 8, early stopping)
---num_workers    (default 4)
+```powershell
+python train.py --out_dir checkpoints/v3/final --dc_removal --eval_test
+python tune_thresholds.py --checkpoint checkpoints/v3/final/best_model.pt
+python evaluate.py --checkpoint checkpoints/v3/final/best_model.pt
+python export_onnx.py --checkpoint checkpoints/v3/final/best_model.pt
 ```
 
-After training, `checkpoints/` will contain:
-- `best_model.pt` -- the trained model (best validation F1, self-contained
-  with preprocessing params)
-- `loss_curve.png`, `accuracy_curve.png` -- training diagnostics
-- `training_report.txt` -- epochs trained, GPU used, parameter breakdown,
-  loss function, dropout, batch size, inference timing, final metrics
+`train.py` never writes into `checkpoints/` itself; each run gets its own
+folder with `best_model.pt`, `loss_curve.png`, `accuracy_curve.png`,
+`history.json`, `metrics.json` and `training_report.txt`.
+The first run builds a feature cache in `.cache/features/` (about a minute);
+later runs reuse it.
 
-## Evaluate
-
-```bash
-python evaluate.py --dataset_root dataset --checkpoint checkpoints/best_model.pt
+Useful `train.py` flags:
 ```
-Reports accuracy, precision, recall, F1, confusion matrix, and per-sample
-inference time on the held-out test set.
+--dc_removal          subtract the window mean (stored in the model; applied at inference)
+--no_aux              ablation without the low-frequency-ratio input
+--label_smoothing F   --scheduler {plateau,cosine,none}   --mixup_alpha A
+--mix_prob P          mix ESC-50 negatives under footsteps (SNR --mix_snr_db LO HI)
+--oversample "28:3"   oversample ESC-50 classes (class id:factor)
+--n_freq_masks N --n_time_masks N   SpecAugment
+--train_seed S        weights/augmentation seed (runs are reproducible)
+--num_workers N       DataLoader workers (default 2)
+--eval_test           also report the test split (leave off while comparing)
+```
+
+`tune_thresholds.py` sweeps the probability threshold and the low-freq gate
+on the validation split and stores the best pair (F1 under recall >= 0.97)
+in the checkpoint and its `model_config.json`. `evaluate.py` then reports
+both the raw argmax and the tuned operating point on the test split,
+including false alarms per ESC-50 class (`--split val`, `--json out.json`).
+
+`experiments.py` reproduces the comparison table in
+`results/experiments_val.md` (validation only).
 
 ## Live inference
 
+```powershell
+python infer_live.py --list_devices
+python calibrate_mic.py --device_name "USB"
+python infer_live.py --checkpoint checkpoints/v3/final/best_model.pt --device_name "USB" --debug
+```
+On the Pi:
 ```bash
-python infer_live.py --checkpoint checkpoints/best_model.pt --list_devices
-python infer_live.py --checkpoint checkpoints/best_model.pt --device_name "USB"
+python3 infer_vaaman.py --list_devices
+python3 calibrate_mic.py --device_name "USB"
+python3 infer_vaaman.py --onnx model.onnx --config model_config.json --device_name "USB" \
+    --min_rms_dbfs -50
 ```
 Output:
 ```
-[12:41:03.120] NO FOOTSTEP | confidence=91.1% | low_freq_ratio=0.12
-[12:41:03.520] FOOTSTEP DETECTED | confidence=94.2% | low_freq_ratio=0.61
+[12:41:03.120] NO FOOTSTEP       | confidence= 91.1% | low_freq_ratio=0.12
+[12:41:03.420] NO FOOTSTEP       | confidence=  quiet | low_freq_ratio=0.40
+[12:41:03.720] FOOTSTEP DETECTED | confidence= 94.2% | low_freq_ratio=0.61
 ```
-Tunable flags: `--prob_threshold`, `--min_low_freq_ratio`,
-`--smoothing_window`, `--smoothing_min_hits`, `--device_index` /
-`--device_name`.
+With `--debug` each line also shows the loudest 50 ms RMS, the peak (dBFS),
+the probability, whether the window alone was a hit, and the compute time.
 
-## Export for edge deployment
-
-```bash
-python export_onnx.py --checkpoint checkpoints/best_model.pt --output checkpoints/model.onnx
+Options shared by `infer_live.py` and `infer_vaaman.py`:
 ```
-Produces `model.onnx` (loadable with `onnxruntime` alone, no PyTorch
-required on the target device) and `model_config.json` (every
-preprocessing parameter the target device needs). The script verifies
-PyTorch and ONNX Runtime outputs match before reporting success.
+--list_devices          index, host API, channels, default rate, opens at 16 kHz?
+--device_name S         substring match; matches ranked by host API
+                        (Windows: WASAPI > DirectSound > MME > WDM-KS)
+--host_api S            restrict to a host API (WASAPI, DirectSound, MME, ALSA, ...)
+--device_index N
+--gain G                linear input gain (clipping is detected and reported)
+--min_rms_dbfs D        energy floor: quieter windows are NO FOOTSTEP without
+                        running the model (default -60; use calibrate_mic.py)
+--prob_threshold P      default: tuned value from the model config
+--min_low_freq_ratio R  default: tuned value from the model config
+--smoothing_window N / --smoothing_min_hits K   (default 2 of 3)
+--infer_interval_sec S  (default 0.3)
+--latency {low,high}    PortAudio latency (default high: fewer overflows)
+--input_wav FILE        run on a WAV file instead of a microphone
+--max_sec S             stop after S seconds of audio
+--debug
+```
 
-ONNX Runtime runs on Raspberry Pi, Jetson, and most Linux/ARM SBCs
-without modification. For microcontroller-class targets (ESP32 etc.),
-further work is needed: the Log-Mel preprocessing itself would need a
-fixed-point FFT rewrite, and the model would likely need INT8
-quantization, since neither `librosa` nor a float32 CNN this size runs
-on bare-metal microcontrollers.
+`calibrate_mic.py` records 5 s of silence and 5 s of walking and reports the
+noise floor, footstep level and peak, DC offset and clipping, then suggests
+`--gain` and `--min_rms_dbfs`. Both features are scale-invariant, so `--gain`
+only shifts the measured levels, the energy floor and clipping; it does not
+change what the model sees.
 
 ## Design notes
 
-- **Anti-leakage split**: splitting happens at the source-file level
-  first, then all sliding-window segments from a file inherit that
-  file's split -- no chunk from the same recording appears in two splits.
-- **Identical preprocessing everywhere**: training, evaluation, and live
-  inference all call the same `preprocessing/audio.py` and
-  `preprocessing/features.py` functions, and live inference reads every
-  parameter from the checkpoint itself, so they can't drift out of sync.
-- **Low-frequency gate**: applied both as a learned input feature and as
-  an explicit rule at inference time (`--min_low_freq_ratio`), so even if
-  the CNN is fooled, a genuinely broadband sound (speech, clap) won't be
-  reported as a footstep.
+- **Anti-leakage split**: splitting happens at the source-file level; all
+  windows of a file inherit its split.
+- **Identical preprocessing everywhere**: training, evaluation and both live
+  detectors call the same `preprocessing/` functions, and every parameter
+  (sample rate, mel parameters, `dc_removal`) travels with the model.
+  The feature cache stores the linear stage of the same functions, so
+  un-augmented cached features equal the uncached ones
+  (`evaluate.py --no_cache` checks this).
+- **Energy floor**: Log-Mel uses a per-window max reference and the ratio is
+  a fraction, so a silent room and a loud sound look alike after
+  normalisation. The floor checks the absolute level first.
+- **DC removal**: the footstep recordings carry a DC offset (median 1.4 % of
+  peak) that the ESC-50 negatives don't, and cheap USB mics add their own;
+  without removal DC alone looks like low-frequency energy.
