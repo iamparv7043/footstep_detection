@@ -7,4 +7,4 @@ librosa>=0.10.0        # STFT / mel filterbank (pulls in soxr and scipy)
 soxr>=0.3.0            # streaming resampler for live input
 sounddevice>=0.4.6
 soundfile>=0.12.1      # --input_wav and calibrate_mic.py --save_wav
-pyserial>=3.5          # serial input from the XIAO board
+pyserial>=3.5          # reserved for the XIAO serial input (not implemented yet)
