@@ -1,0 +1,78 @@
+{
+  "best_epoch": 16,
+  "epochs_run": 24,
+  "val": {
+    "accuracy": 0.9466165413533835,
+    "precision": 0.9548954895489549,
+    "recall": 0.9665924276169265,
+    "f1": 0.9607083563918096,
+    "confusion_matrix": [
+      [
+        782,
+        82
+      ],
+      [
+        60,
+        1736
+      ]
+    ],
+    "loss": 0.17599350214004517
+  },
+  "test": {
+    "accuracy": 0.9309484193011647,
+    "precision": 0.9084423305588585,
+    "recall": 0.9922077922077922,
+    "f1": 0.9484792054624457,
+    "confusion_matrix": [
+      [
+        710,
+        154
+      ],
+      [
+        12,
+        1528
+      ]
+    ],
+    "loss": 0.2307092398405075
+  },
+  "epoch_sec_first": 15.8526132106781,
+  "epoch_sec_steady": 8.872181643610416,
+  "train_minutes": 4.166642455259959,
+  "args": {
+    "dataset_root": "dataset",
+    "out_dir": "checkpoints/v3/final",
+    "sr": 16000,
+    "duration_sec": 1.0,
+    "hop_sec": 0.5,
+    "n_fft": 1024,
+    "hop_length": 320,
+    "win_length": 1024,
+    "n_mels": 64,
+    "dc_removal": true,
+    "no_aux": false,
+    "batch_size": 32,
+    "num_workers": 2,
+    "epochs": 40,
+    "lr": 0.001,
+    "weight_decay": 0.01,
+    "dropout": 0.4,
+    "patience": 8,
+    "scheduler": "plateau",
+    "label_smoothing": 0.0,
+    "mixup_alpha": 0.0,
+    "mix_prob": 0.0,
+    "mix_snr_db": [
+      0.0,
+      20.0
+    ],
+    "oversample": "",
+    "n_freq_masks": 1,
+    "n_time_masks": 1,
+    "freq_mask_width": 8,
+    "time_mask_width": 8,
+    "no_amp": false,
+    "eval_test": true,
+    "seed": 42,
+    "train_seed": 0
+  }
+}

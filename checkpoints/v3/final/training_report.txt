@@ -1,0 +1,19 @@
+============================================================
+TRAINING REPORT
+============================================================
+1. Epochs trained: 24 / 40 max (best model from epoch 16)
+2. Device / GPU: NVIDIA GeForce RTX 4050 Laptop GPU (CUDA 12.6)  (mixed precision: True)
+3. Total parameters: 430,210
+   Parameter breakdown by layer type: {'Conv2d': 387840, 'BatchNorm2d': 960, 'Linear': 41410}
+4. Loss function: CrossEntropyLoss (class-weighted: [1.4620535373687744, 0.7598608136177063], label_smoothing=0.0)
+5. Dropout rate: 0.4
+6. Batch size: 32
+7. Average inference time: 0.120 ms/sample
+8. Optimizer: AdamW (lr=0.001, weight_decay=0.01), scheduler=plateau
+9. Final test metrics: acc=0.9309 precision=0.9084 recall=0.9922 f1=0.9485
+10. Best validation F1: 0.9607
+11. Time per epoch: 15.9s first, 8.9s steady; total 4.2 min
+12. Preprocessing: dc_removal=True, aux input=True; augmentation: mixup=0.0, mix_prob=0.0, oversample='', specaugment=1f/1t
+
+Plots saved to: checkpoints/v3/final/loss_curve.png, checkpoints/v3/final/accuracy_curve.png
+============================================================

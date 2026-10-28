@@ -1,0 +1,74 @@
+{
+  "checkpoint": "checkpoints/v3/experiments/dc+noaux_s1/best_model.pt",
+  "split": "test",
+  "argmax": {
+    "accuracy": 0.9334442595673876,
+    "precision": 0.9126794258373205,
+    "recall": 0.990909090909091,
+    "f1": 0.950186799501868,
+    "confusion_matrix": [
+      [
+        718,
+        146
+      ],
+      [
+        14,
+        1526
+      ]
+    ],
+    "prob_threshold": 0.5,
+    "min_low_freq_ratio": 0.0,
+    "false_alarms_by_class": [
+      {
+        "group": "28:snoring",
+        "false_alarms": 64,
+        "windows": 144,
+        "rate": 0.4444444444444444
+      },
+      {
+        "group": "30:door_wood_knock",
+        "false_alarms": 34,
+        "windows": 162,
+        "rate": 0.20987654320987653
+      },
+      {
+        "group": "24:coughing",
+        "false_alarms": 16,
+        "windows": 108,
+        "rate": 0.14814814814814814
+      },
+      {
+        "group": "22:clapping",
+        "false_alarms": 14,
+        "windows": 162,
+        "rate": 0.08641975308641975
+      },
+      {
+        "group": "21:sneezing",
+        "false_alarms": 10,
+        "windows": 72,
+        "rate": 0.1388888888888889
+      },
+      {
+        "group": "26:laughing",
+        "false_alarms": 6,
+        "windows": 90,
+        "rate": 0.06666666666666667
+      },
+      {
+        "group": "23:breathing",
+        "false_alarms": 2,
+        "windows": 36,
+        "rate": 0.05555555555555555
+      },
+      {
+        "group": "20:crying_baby",
+        "false_alarms": 0,
+        "windows": 90,
+        "rate": 0.0
+      }
+    ]
+  },
+  "inference_ms_per_window": 4.196656000276562,
+  "device": "cuda"
+}

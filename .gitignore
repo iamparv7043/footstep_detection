@@ -35,3 +35,6 @@ Thumbs.db
 
 # Logs
 *.log
+# New training runs: keep only the final run's deployable files and reports
+checkpoints/**/*.pt
+checkpoints/v3/experiments/

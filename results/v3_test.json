@@ -1,0 +1,142 @@
+{
+  "checkpoint": "checkpoints/v3/final/best_model.pt",
+  "split": "test",
+  "argmax": {
+    "accuracy": 0.9309484193011647,
+    "precision": 0.9084423305588585,
+    "recall": 0.9922077922077922,
+    "f1": 0.9484792054624457,
+    "confusion_matrix": [
+      [
+        710,
+        154
+      ],
+      [
+        12,
+        1528
+      ]
+    ],
+    "prob_threshold": 0.5,
+    "min_low_freq_ratio": 0.0,
+    "false_alarms_by_class": [
+      {
+        "group": "28:snoring",
+        "false_alarms": 64,
+        "windows": 144,
+        "rate": 0.4444444444444444
+      },
+      {
+        "group": "30:door_wood_knock",
+        "false_alarms": 38,
+        "windows": 162,
+        "rate": 0.2345679012345679
+      },
+      {
+        "group": "24:coughing",
+        "false_alarms": 22,
+        "windows": 108,
+        "rate": 0.2037037037037037
+      },
+      {
+        "group": "22:clapping",
+        "false_alarms": 12,
+        "windows": 162,
+        "rate": 0.07407407407407407
+      },
+      {
+        "group": "21:sneezing",
+        "false_alarms": 10,
+        "windows": 72,
+        "rate": 0.1388888888888889
+      },
+      {
+        "group": "26:laughing",
+        "false_alarms": 6,
+        "windows": 90,
+        "rate": 0.06666666666666667
+      },
+      {
+        "group": "23:breathing",
+        "false_alarms": 2,
+        "windows": 36,
+        "rate": 0.05555555555555555
+      },
+      {
+        "group": "20:crying_baby",
+        "false_alarms": 0,
+        "windows": 90,
+        "rate": 0.0
+      }
+    ]
+  },
+  "deployed": {
+    "accuracy": 0.8993344425956739,
+    "precision": 0.8858501783590963,
+    "recall": 0.9675324675324676,
+    "f1": 0.924891371818746,
+    "confusion_matrix": [
+      [
+        672,
+        192
+      ],
+      [
+        50,
+        1490
+      ]
+    ],
+    "prob_threshold": 0.27,
+    "min_low_freq_ratio": 0.06,
+    "false_alarms_by_class": [
+      {
+        "group": "28:snoring",
+        "false_alarms": 94,
+        "windows": 144,
+        "rate": 0.6527777777777778
+      },
+      {
+        "group": "30:door_wood_knock",
+        "false_alarms": 46,
+        "windows": 162,
+        "rate": 0.2839506172839506
+      },
+      {
+        "group": "24:coughing",
+        "false_alarms": 26,
+        "windows": 108,
+        "rate": 0.24074074074074073
+      },
+      {
+        "group": "21:sneezing",
+        "false_alarms": 10,
+        "windows": 72,
+        "rate": 0.1388888888888889
+      },
+      {
+        "group": "22:clapping",
+        "false_alarms": 6,
+        "windows": 162,
+        "rate": 0.037037037037037035
+      },
+      {
+        "group": "26:laughing",
+        "false_alarms": 6,
+        "windows": 90,
+        "rate": 0.06666666666666667
+      },
+      {
+        "group": "23:breathing",
+        "false_alarms": 4,
+        "windows": 36,
+        "rate": 0.1111111111111111
+      },
+      {
+        "group": "20:crying_baby",
+        "false_alarms": 0,
+        "windows": 90,
+        "rate": 0.0
+      }
+    ]
+  },
+  "inference_ms_per_window": 4.334379000065383,
+  "device": "cuda"
+}

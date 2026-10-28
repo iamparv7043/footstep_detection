@@ -1,0 +1,42 @@
+﻿Using device: cuda
+
+=== TEST SET RESULTS [argmax: p>=0.50, low_freq_ratio>=0.00] ===
+Accuracy:  0.9309
+Precision: 0.9084
+Recall:    0.9922
+F1-score:  0.9485
+Confusion matrix (rows=true, cols=pred) [no_footstep, footstep]:
+  true_no_footstep    710    154
+  true_footstep        12   1528
+False alarms per class:
+  class                    FA / windows  rate
+  28:snoring               64 /     144  0.444
+  30:door_wood_knock       38 /     162  0.235
+  24:coughing              22 /     108  0.204
+  22:clapping              12 /     162  0.074
+  21:sneezing              10 /      72  0.139
+  26:laughing               6 /      90  0.067
+  23:breathing              2 /      36  0.056
+  20:crying_baby            0 /      90  0.000
+
+=== TEST SET RESULTS [deployed: p>=0.27, low_freq_ratio>=0.06] ===
+Accuracy:  0.8993
+Precision: 0.8859
+Recall:    0.9675
+F1-score:  0.9249
+Confusion matrix (rows=true, cols=pred) [no_footstep, footstep]:
+  true_no_footstep    672    192
+  true_footstep        50   1490
+False alarms per class:
+  class                    FA / windows  rate
+  28:snoring               94 /     144  0.653
+  30:door_wood_knock       46 /     162  0.284
+  24:coughing              26 /     108  0.241
+  21:sneezing              10 /      72  0.139
+  22:clapping               6 /     162  0.037
+  26:laughing               6 /      90  0.067
+  23:breathing              4 /      36  0.111
+  20:crying_baby            0 /      90  0.000
+
+Model inference time: 4.334 ms/window (batch 1, device=cuda)
+Wrote results/v3_test.json
