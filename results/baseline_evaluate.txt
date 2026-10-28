@@ -1,0 +1,24 @@
+﻿Using device: cuda
+
+=== TEST SET RESULTS ===
+Accuracy:  0.9118
+Precision: 0.8834
+Recall:    0.9935
+F1-score:  0.9352
+
+Confusion matrix (rows=true, cols=pred):
+           pred_no_footstep  pred_footstep
+true_no_footstep        662             202
+true_footstep         10            1530
+
+Full classification report:
+              precision    recall  f1-score   support
+
+ no_footstep       0.99      0.77      0.86       864
+    footstep       0.88      0.99      0.94      1540
+
+    accuracy                           0.91      2404
+   macro avg       0.93      0.88      0.90      2404
+weighted avg       0.92      0.91      0.91      2404
+
+Average per-sample inference time: 0.471 ms  (device=cuda)
