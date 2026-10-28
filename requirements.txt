@@ -1,4 +1,4 @@
-# Laptop / training machine (tested: Python 3.13, torch 2.14 + CUDA 12.6, Windows 11).
+# Laptop / training machine (tested: Python 3.14, torch 2.14 + CUDA 12.6, Windows 11).
 # Install torch with CUDA from https://pytorch.org/get-started/locally/ first, then:
 #   pip install -r requirements.txt
 torch>=2.3.0
