@@ -10,6 +10,34 @@ reject speech/claps/broadband false positives, robust external
 microphone support, full training diagnostics, and ONNX export for
 deployment off of PyTorch entirely.
 
+![Python](https://img.shields.io/badge/Python-PyTorch-orange?style=flat-square)
+![ONNX](https://img.shields.io/badge/Deploy-ONNX%20Runtime-informational?style=flat-square)
+![F1](https://img.shields.io/badge/test%20F1-0.935-success?style=flat-square)
+![Latency](https://img.shields.io/badge/inference-0.2%20ms%2Fsample-success?style=flat-square)
+
+## Results
+
+Held-out test set; train/val/test are split by recording, so no audio leaks between splits.
+
+| Metric | Value |
+|---|---|
+| **Recall (footstep)** | **99.4%**: almost no footsteps missed |
+| **F1** | **0.935** (best validation F1: 0.952) |
+| Precision | 88.3% |
+| Accuracy | 91.2% |
+| Inference time | **0.198 ms / 1 s audio window** (RTX 4050), about 5000× faster than real time |
+| Model size | 430K parameters, exported to ONNX |
+| Training | 18 epochs with early stopping (best at epoch 10), AdamW, class-weighted loss |
+
+Recall is weighted above precision on purpose: for intrusion or presence detection a missed footstep costs more than a false alarm,
+and the low-frequency energy gate plus temporal smoothing remove most false positives at run time.
+
+| Loss | Accuracy |
+|---|---|
+| ![Loss curve](checkpoints/loss_curve.png) | ![Accuracy curve](checkpoints/accuracy_curve.png) |
+
+Full report: [`checkpoints/training_report.txt`](checkpoints/training_report.txt)
+
 ## Features
 
 - **Log-Mel spectrogram + CNN** classification pipeline (footstep vs. no_footstep)
